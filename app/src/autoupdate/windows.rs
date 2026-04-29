@@ -260,5 +260,6 @@ fn app_name_prefix(channel: Channel) -> &'static str {
         Channel::Integration => "integration",
         Channel::Dev => "WarpDev",
         Channel::Oss => "warp-oss",
+        Channel::Karp => "karp",
     }
 }

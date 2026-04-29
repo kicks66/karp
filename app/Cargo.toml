@@ -44,6 +44,11 @@ required-features = ["preview_channel"]
 test = false
 
 [[bin]]
+name = "karp"
+path = "src/bin/karp.rs"
+test = false
+
+[[bin]]
 name = "generate_settings_schema"
 path = "src/bin/generate_settings_schema.rs"
 test = false
@@ -927,6 +932,15 @@ hoa_remote_control = []
 codex_notifications = []
 cloud_mode_setup_v2 = ["cloud_mode"]
 cloud_mode_input_v2 = ["cloud_mode"]
+
+[package.metadata.bundle.bin.karp]
+category = "public.app-category.developer-tools"
+copyright = "© 2026, Karp Team"
+identifier = "dev.karp.Karp"
+name = "Karp"
+resources = ["assets/onboarding"]
+icon = ["channels/karp/icon/no-padding/512x512.png", "channels/karp/icon/no-padding/icon.ico"]
+short_description = "Karp — an offline-first terminal for your team."
 
 [package.metadata.bundle.bin.warp-oss]
 category = "public.app-category.developer-tools"

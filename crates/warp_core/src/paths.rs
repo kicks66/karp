@@ -43,6 +43,7 @@ fn base_warp_config_dir_name() -> String {
         Channel::Dev => format!("{WARP_CONFIG_DIR}-dev"),
         Channel::Integration => format!("{WARP_CONFIG_DIR}-integration"),
         Channel::Local => format!("{WARP_CONFIG_DIR}-local"),
+        Channel::Karp => ".karp".to_owned(),
     }
 }
 /// Returns the home-relative Warp config directory name for the current channel and data profile.
@@ -92,6 +93,7 @@ fn macos_config_dir_name() -> String {
         Channel::Dev => format!("{WARP_CONFIG_DIR}-dev"),
         Channel::Integration => format!("{WARP_CONFIG_DIR}-integration"),
         Channel::Local => format!("{WARP_CONFIG_DIR}-local"),
+        Channel::Karp => ".karp".to_owned(),
     }
 }
 

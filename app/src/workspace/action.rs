@@ -427,6 +427,12 @@ pub enum WorkspaceAction {
     },
     /// Jump to the terminal pane of the most recent agent toast
     JumpToLatestToast,
+    /// Run project setup from cmux.json config.
+    ProjectRunnerSetup,
+    /// Run project dev server from cmux.json config.
+    ProjectRunnerDev,
+    /// Stop the project dev server.
+    ProjectRunnerStopDev,
     /// Open a file in a new tab with a code pane
     OpenFileInNewTab {
         full_path: PathBuf,
@@ -933,7 +939,10 @@ impl WorkspaceAction {
             | TabConfigSidecarRemoveConfig { .. }
             | OpenSettingsFile
             | FixSettingsWithOz { .. }
-            | OpenNetworkLogPane => false,
+            | OpenNetworkLogPane
+            | ProjectRunnerSetup
+            | ProjectRunnerDev
+            | ProjectRunnerStopDev => false,
             #[cfg(debug_assertions)]
             ShowHoaOnboardingFlow => false,
             #[cfg(target_family = "wasm")]

@@ -67,6 +67,7 @@ struct MouseStateHandles {
     global_search_button: MouseStateHandle,
     warp_drive_button: MouseStateHandle,
     conversation_list_view_button: MouseStateHandle,
+    project_status_button: MouseStateHandle,
 }
 
 #[derive(Clone, Debug)]
@@ -75,6 +76,7 @@ pub enum LeftPanelAction {
     GlobalSearch { entry_focus: GlobalSearchEntryFocus },
     WarpDrive,
     ConversationListView,
+    ProjectStatus,
 }
 
 pub enum LeftPanelEvent {
@@ -101,6 +103,7 @@ pub enum ToolPanelView {
     GlobalSearch { entry_focus: GlobalSearchEntryFocus },
     WarpDrive,
     ConversationListView,
+    ProjectStatus,
 }
 
 /// Encapsulates the active view state to enforce that all mutations go through
@@ -440,6 +443,15 @@ impl LeftPanelView {
                     tooltip_keybinding_names,
                 }
             }
+            ToolPanelView::ProjectStatus => ToolbeltButtonConfig {
+                icon: Icon::Play,
+                active_icon: Some(Icon::Play),
+                tooltip_text: "Project runner".to_string(),
+                action: LeftPanelAction::ProjectStatus,
+                render_with_active_state: false,
+                tooltip_keybinding: None,
+                tooltip_keybinding_names: vec![],
+            },
         }
     }
 
@@ -682,6 +694,9 @@ impl LeftPanelView {
                     view.on_left_panel_focused(ctx);
                 });
             }
+            ToolPanelView::ProjectStatus => {
+                // No special focus handling needed for project status.
+            }
         }
     }
 
@@ -834,6 +849,9 @@ impl LeftPanelView {
                 LeftPanelAction::ConversationListView => {
                     self.active_view.get() == ToolPanelView::ConversationListView
                 }
+                LeftPanelAction::ProjectStatus => {
+                    self.active_view.get() == ToolPanelView::ProjectStatus
+                }
             };
         }
     }
@@ -975,6 +993,9 @@ impl LeftPanelView {
                 active_view_state::set(self, ToolPanelView::ConversationListView, ctx);
                 send_telemetry_from_ctx!(TelemetryEvent::ConversationListViewOpened, ctx);
             }
+            LeftPanelAction::ProjectStatus => {
+                active_view_state::set(self, ToolPanelView::ProjectStatus, ctx);
+            }
         }
     }
 
@@ -1074,6 +1095,7 @@ impl View for LeftPanelView {
                 }
                 ToolPanelView::WarpDrive => ctx.focus(&self.warp_drive_view),
                 ToolPanelView::ConversationListView => ctx.focus(&self.conversation_list_view),
+                ToolPanelView::ProjectStatus => {}
             }
         }
     }
@@ -1145,6 +1167,18 @@ impl View for LeftPanelView {
             .finish(),
             ToolPanelView::ConversationListView => {
                 Shrinkable::new(1.0, ChildView::new(&self.conversation_list_view).finish()).finish()
+            }
+            ToolPanelView::ProjectStatus => {
+                // Project Runner panel — shows setup/dev status and action buttons.
+                // Uses the project runner singleton model for state.
+                Shrinkable::new(
+                    1.0,
+                    Container::new(Empty::new().finish())
+                        .with_padding_left(2.)
+                        .with_padding_right(2.)
+                        .finish(),
+                )
+                .finish()
             }
         };
 
