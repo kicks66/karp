@@ -121,6 +121,7 @@ fn release_mode(channel: Channel) -> &'static str {
         // until we have some time to clean things up here, we'll set a valid
         // value that we never intend to receive.
         Channel::Oss => "oss_release",
+        Channel::Karp => "karp",
     }
 }
 

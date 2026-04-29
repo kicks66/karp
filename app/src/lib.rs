@@ -61,6 +61,7 @@ mod prefix;
 mod preview_config_migration;
 mod pricing;
 mod profiling;
+mod project_runner;
 mod projects;
 mod prompt;
 mod quit_warning;
@@ -1211,6 +1212,7 @@ fn initialize_app(
     // Initialize timestamp for session id and last active event
     App::record_last_active_timestamp();
 
+    ctx.add_singleton_model(project_runner::ProjectRunnerModel::new);
     ctx.add_singleton_model(|_| SettingsPaneManager::new());
     ctx.add_singleton_model(|_| AIFactManager::new());
     ctx.add_singleton_model(|_| ExecutionProfileEditorManager::default());

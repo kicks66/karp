@@ -2807,6 +2807,12 @@ impl Workspace {
             Self::handle_session_settings_event,
         );
 
+        // Subscribe to project runner events for tab creation.
+        ctx.subscribe_to_model(
+            &crate::project_runner::ProjectRunnerModel::handle(ctx),
+            Self::handle_project_runner_event,
+        );
+
         // When a remote server session finishes its initialize handshake, re-run
         // update_active_session so navigate_to_directory fires now that the
         // client is connected (it may have been skipped on the initial pwd change
@@ -12853,6 +12859,118 @@ impl Workspace {
         });
     }
 
+    // MARK: - Project Runner
+
+    fn handle_project_runner_event(
+        &mut self,
+        _handle: ModelHandle<crate::project_runner::ProjectRunnerModel>,
+        event: &crate::project_runner::ProjectRunnerEvent,
+        ctx: &mut ViewContext<Self>,
+    ) {
+        match event {
+            crate::project_runner::ProjectRunnerEvent::StatusChanged => {
+                ctx.notify();
+            }
+            crate::project_runner::ProjectRunnerEvent::RunAction { .. } => {
+                // Tab creation is handled synchronously in run_project_action,
+                // so we just need to re-render.
+                ctx.notify();
+            }
+        }
+    }
+
+    fn run_project_action(
+        &mut self,
+        kind: crate::project_runner::ActionKind,
+        ctx: &mut ViewContext<Self>,
+    ) {
+        use crate::project_runner::{ActionKind, ProjectRunnerModel};
+
+        let runner = ProjectRunnerModel::handle(ctx);
+
+        // Resolve the action and project dir from the model.
+        let (action, project_dir) = {
+            let model = runner.as_ref(ctx);
+            let action = match kind {
+                ActionKind::Setup => model.resolved_setup(),
+                ActionKind::Dev => model.resolved_dev(),
+            };
+            let dir = model.project_dir().map(|p| p.to_path_buf());
+            (action, dir)
+        };
+
+        let Some(action) = action else {
+            log::warn!("[ProjectRunner] No {:?} action available", kind);
+            return;
+        };
+        let Some(project_dir) = project_dir else {
+            log::warn!("[ProjectRunner] No project directory set");
+            return;
+        };
+
+        // Build the panes layout with the resolved options.
+        let layout =
+            crate::project_runner::panes_layout_for_action(&action, kind, &project_dir);
+        let tab_title = match kind {
+            ActionKind::Setup => "⚙ Setup".to_owned(),
+            ActionKind::Dev => "▶ Dev".to_owned(),
+        };
+
+        // Create the tab.
+        self.add_tab_with_pane_layout(
+            layout,
+            std::sync::Arc::new(std::collections::HashMap::new()),
+            Some(tab_title),
+            ctx,
+        );
+
+        // Generate the shell script and send `source` command to the new terminal.
+        let (_, script_path) =
+            crate::project_runner::terminal_options_for_action(&action, kind, &project_dir);
+
+        if let Some(script_path) = script_path {
+            let source_cmd = format!("source \"{}\"", script_path.display());
+            // Get the active tab's pane group (we just created it).
+            let pane_group = self.active_tab_pane_group().clone();
+            pane_group.update(ctx, |pane_group, ctx| {
+                if let Some(terminal_view) = pane_group.focused_session_view(ctx) {
+                    terminal_view.update(ctx, |tv, ctx| {
+                        tv.write_viewer_bytes_to_pty(
+                            format!("{source_cmd}\n").into_bytes(),
+                            ctx,
+                        );
+                    });
+                }
+            });
+        }
+
+        // Update the model state.
+        runner.update(ctx, |model, ctx| match kind {
+            ActionKind::Setup => model.mark_setup_completed(ctx),
+            ActionKind::Dev => {
+                // Dev stays in Running state — already set by run_dev().
+                // But since we called this directly, ensure it's marked running.
+                let _ = model; // state was already set
+            }
+        });
+
+        ctx.notify();
+    }
+
+    /// Update the project runner with the current working directory.
+    fn sync_project_runner_directory(&self, ctx: &mut ViewContext<Self>) {
+        // Get the focused terminal's working directory.
+        let cwd = self
+            .active_tab_pane_group()
+            .as_ref(ctx)
+            .active_session_view(ctx)
+            .and_then(|tv| tv.as_ref(ctx).pwd_if_local(ctx));
+
+        crate::project_runner::ProjectRunnerModel::handle(ctx).update(ctx, |model, ctx| {
+            model.set_project_dir(cwd.map(std::path::PathBuf::from), ctx);
+        });
+    }
+
     /// Opens the in-app network log pane as a right-split of the active pane
     /// group. If a pane already exists for the current window, refreshes its
     /// snapshot from the in-memory model and focuses it instead of opening
@@ -12905,6 +13023,7 @@ impl Workspace {
                 self.refresh_working_directories_for_pane_group(&pane_group, ctx);
                 self.update_resource_center_action_target(ctx);
                 self.update_active_session(ctx);
+                self.sync_project_runner_directory(ctx);
 
                 if FeatureFlag::DirectoryTabColors.is_enabled() {
                     if let Some(tab) = self
@@ -16600,6 +16719,7 @@ impl Workspace {
                         ToolPanelView::GlobalSearch { .. } => "Global search",
                         ToolPanelView::WarpDrive => "Warp Drive",
                         ToolPanelView::ConversationListView => "Agent conversations",
+                        ToolPanelView::ProjectStatus => "Project runner",
                     }
                 } else {
                     "Tools panel"
@@ -16654,6 +16774,7 @@ impl Workspace {
                 ToolPanelView::GlobalSearch { .. } => "Global search",
                 ToolPanelView::WarpDrive => "Warp Drive",
                 ToolPanelView::ConversationListView => "Agent conversations",
+                ToolPanelView::ProjectStatus => "Project runner",
             }
         } else {
             "Tools panel"
@@ -19570,6 +19691,8 @@ impl Workspace {
         if WarpDriveSettings::is_warp_drive_enabled(ctx) {
             views.push(ToolPanelView::WarpDrive);
         }
+        // Always show the project runner panel.
+        views.push(ToolPanelView::ProjectStatus);
         views
     }
 
@@ -19893,6 +20016,20 @@ impl TypedActionView for Workspace {
             }
             OpenNetworkLogPane => {
                 self.open_network_log_pane(ctx);
+            }
+            ProjectRunnerSetup => {
+                self.run_project_action(crate::project_runner::ActionKind::Setup, ctx);
+            }
+            ProjectRunnerDev => {
+                self.run_project_action(crate::project_runner::ActionKind::Dev, ctx);
+            }
+            ProjectRunnerStopDev => {
+                crate::project_runner::ProjectRunnerModel::handle(ctx).update(
+                    ctx,
+                    |model, ctx| {
+                        model.stop_dev(ctx);
+                    },
+                );
             }
             FixSettingsWithOz { error_description } => {
                 use crate::ai::skills::SkillManager;

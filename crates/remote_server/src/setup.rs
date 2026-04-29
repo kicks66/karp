@@ -133,6 +133,7 @@ pub fn remote_server_dir() -> String {
             // For now, return what Dev returns.
             ".warp-dev"
         }
+        Channel::Karp => ".karp",
     };
     format!("~/{warp_dir}/remote-server")
 }
@@ -201,6 +202,7 @@ fn download_channel() -> &'static str {
             // For now, return what Dev returns.
             "dev"
         }
+        Channel::Karp => "dev",
     }
 }
 

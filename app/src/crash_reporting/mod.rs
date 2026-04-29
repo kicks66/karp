@@ -279,6 +279,7 @@ fn get_environment() -> Cow<'static, str> {
         Channel::Integration => "integration_test",
         Channel::Dev => "dev_release",
         Channel::Oss => "oss_release",
+        Channel::Karp => "karp",
     };
 
     if operating_system.is_empty() {

@@ -304,6 +304,13 @@ elif [[ $RELEASE_CHANNEL = "oss" ]]; then
     # The OSS channel does not ship Sentry, so drop the cocoa_sentry feature
     # (which would otherwise pull in the Sentry framework dependency).
     FEATURES="release_bundle,extern_plist"
+elif [[ $RELEASE_CHANNEL = "karp" ]]; then
+    WARP_BIN="karp"
+    BUNDLE_ID="dev.karp.Karp"
+    WARP_APP_NAME="Karp"
+    WARP_SCHEME_NAME="karp"
+    # Karp is offline-first, no Sentry.
+    FEATURES="release_bundle,extern_plist"
 fi
 
 OUT_DIR="target/$TARGET_PROFILE_DIR/bundle/osx"

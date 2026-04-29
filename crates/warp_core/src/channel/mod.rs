@@ -23,6 +23,9 @@ pub enum Channel {
 
     /// The integration test build.
     Integration,
+
+    /// The internal Karp build (offline-first fork).
+    Karp,
 }
 
 impl Channel {
@@ -30,7 +33,7 @@ impl Channel {
     pub fn is_dogfood(&self) -> bool {
         match self {
             Channel::Dev | Channel::Local => true,
-            Channel::Stable | Channel::Preview | Channel::Integration | Channel::Oss => false,
+            Channel::Stable | Channel::Preview | Channel::Integration | Channel::Oss | Channel::Karp => false,
         }
     }
 
@@ -42,7 +45,7 @@ impl Channel {
     /// (`Dev`, `Local`, `Integration`) continue to honor them for local development and testing.
     pub fn allows_server_url_overrides(&self) -> bool {
         match self {
-            Channel::Dev | Channel::Local | Channel::Integration => true,
+            Channel::Dev | Channel::Local | Channel::Integration | Channel::Karp => true,
             Channel::Stable | Channel::Preview | Channel::Oss => false,
         }
     }
@@ -56,6 +59,7 @@ impl Channel {
             Channel::Local => "oz-local",
             Channel::Integration => "oz-integration",
             Channel::Oss => "warp-oss",
+            Channel::Karp => "karp",
         }
     }
 }
@@ -69,6 +73,7 @@ impl fmt::Display for Channel {
             Channel::Integration => "integration",
             Channel::Local => "local",
             Channel::Oss => "warp-oss",
+            Channel::Karp => "karp",
         })
     }
 }

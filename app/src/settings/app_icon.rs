@@ -101,6 +101,7 @@ impl AppIconSettings {
                 Channel::Dev => "dev",
                 Channel::Preview => "preview",
                 Channel::Local => "local",
+                Channel::Karp => "karp",
                 _ => "warp_2",
             },
             AppIcon::Classic1 => "classic_1",

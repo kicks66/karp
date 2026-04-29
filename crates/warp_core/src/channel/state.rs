@@ -386,6 +386,7 @@ impl ChannelState {
             Channel::Integration => "warpintegration",
             Channel::Local => "warplocal",
             Channel::Oss => "warposs",
+            Channel::Karp => "karp",
         }
     }
 }
